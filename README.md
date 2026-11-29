@@ -1,62 +1,75 @@
+**English** · [Português](README.pt-BR.md)
+
 # SEA Tecnologia
 
-Projeto técnico do Processo Seletivo da SEA Tecnologia
+**A React + TypeScript employee management screen (CRUD) built from a Figma prototype, backed by a json-server mock API.**
 
-![](./images/main.png)
+![Status: completed](https://img.shields.io/badge/status-completed-16a34a)
+![Challenge: SEA Tecnologia hiring process (2023)](https://img.shields.io/badge/challenge-SEA%20Tecnologia%20hiring%20process%20%C2%B7%202023-2563eb)
+![React + TypeScript](https://img.shields.io/badge/React%20%2B%20TypeScript-3178c6)
 
-## Descrição
+![Employees page](./images/main.png)
 
-A principal página desenvolvida para o projeto foi baseado no protótipo do [Figma](https://www.figma.com/file/gGePjuPTHdH7pISofjrzxB/Desafio-React?type=design&node-id=8-8&t=FX1K5qxoaUjWtxu8-0), que é a página de CRUD de Funcionários.
+## Goal
 
-Outras páginas foram adicionadas para exibir a funcionalidade de navegação, porém não possuem conteúdo interno.
+This was a technical challenge for **SEA Tecnologia's hiring process** (May 2023). The task was to build the employees page from a [Figma prototype](https://www.figma.com/file/gGePjuPTHdH7pISofjrzxB/Desafio-React?type=design&node-id=8-8&t=FX1K5qxoaUjWtxu8-0): list the employees of several companies and create, edit and delete them, with the form validated on the client.
 
-## Tecnologias utilizadas
+The other pages in the sidebar (Home, History, Notifications, Organization, Profile) exist only to show the navigation working. They have no content.
 
-Foram utilizadas algumas tecnologias para o desenvolvimento desse projeto, que estão listadas abaixo com suas respectivas descrições:
+## What it does
 
-- json-server : Mock de API.
-- Ant Design: Biblioteca de estilos do React, foi utilizado principalmente para certa organização de alguns componentes, como modal, botões dropdown, etc.
-- Formik: Biblioteca de controle de formulários, foi utilizado para realizar a organização e validação do formulário de criação e edição de funcionários.
-- Redux: Biblioteca de controle de estados, foi utilizado para o controle de dados carregados da API pela aplicação, além de controlar o estado dos elementos principais ao realizar modificações na API ou na próprio aplicação.
-- SASS: Extensão de linguagem do CSS que realiza uma organização mais criteriosa dos arquivos de estilo.
-- TypeScript: Linguagem oriunda do JavaScript que tem um alto poder de linguagem, utilizado nesse projeto para facilitar o desenvolvimento.
-- Yup: Biblioteca de validação que é utilizado em conjunto com o Formik.
+- Lists the companies from the API and lets you switch between them. Each company shows its description and its employees.
+- **Creates, edits and deletes employees.** The form covers name, gender, CPF, RG, birth date, role, an active/inactive switch, a document file and a list of activities.
+- Each activity can list the protective equipment (EPI) used for it, and shows the equipment's CA number.
+- A **"Ver apenas ativos"** button filters the list to active employees.
+- A switch marks the company's step as done (**"A etapa está concluída"**), which adds a "Concluído" badge to the company.
 
-## Funcionalidades
-
-É possível nesse projeto: 
-
-- Criar funcionários.
-- Deletar funcionários.
-- Editar funcionários.
-- Filtrar funcionários ativos.
-- Acessar listagem de funcionários e descrição de várias empresas.
-- Editar propriedade da empresa, se a "Etapa está concluida" ou não.
-
-## Como executar
-
-Para rodar o projeto, basta executar os seguintes comandos:
+## Architecture
 
 ```
-$ git clone https://github.com/juniopereirab/SEA_Tecnologia
-$ cd SEA_Tecnologia
-$ npm install  # Será instalado as dependências
-$ npm start
+React app (CRA, port 3000)
+  ├── pages/Workers    main screen: companies, list, form, delete modal
+  ├── components/      form inputs, cards, sidebar
+  └── store/           Redux Toolkit slice + async thunks (axios), redux-persist
+        │
+        ▼  REACT_APP_API (.env)
+json-server  api/db.json  (port 8000)
+  companies · workers · roles · activities · equipments · activitiesWorkers
 ```
 
-Versão do Node - v22.12.0
-Versão do NPM - 10.9.0
+On load, the app fetches every collection once and joins them in the Redux slice: workers by company, role names by `roleId`, and each worker's activities with their equipment.
 
-Além disso é necessário executar a API Mock criada com o json-server, para isso, basta rodar os seguintes comandos, na pasta raiz do projeto:
+## What I learned
 
-```
-$ json-server api/db.json -p 8000
-```
+- **Redux Toolkit** with `createSlice` and `createAsyncThunk`, handling `pending`/`fulfilled`/`rejected` for every request.
+- Modeling relations on a flat mock API: a join collection (`activitiesWorkers`) between workers and activities, assembled on the client.
+- **Formik + Yup** for a large form with nested, dynamic fields (activities, each with its own list of equipment), plus input masks for CPF and RG.
+- Building custom components on top of **Ant Design** (modal, switch, date picker) and styling them with **SCSS** to match a Figma design.
 
-A flag `-p` é necessário para a configuração da porta que será executado a API, caso seja escolhida uma porta diferente, lembre-se de alterar o arquivo [.env](./.env).
+## Looking back
 
-Obs.: É necessário ter o json-server instalado, caso não tenha instalado na sua máquina, basta executar o comando:
+- `updateCompany` sends `PUT /companies/:id` with only `isRegistrationDone`. json-server's `PUT` replaces the whole record, so this wipes the company's name and description in `db.json`. The UI hides it because the reducer merges the response into the old state. It should be a `PATCH`.
+- The whole company list is saved with **redux-persist**, and `App` only fetches when the list is empty. After the first load the app never refetches, so changes made outside the browser don't show up.
+- The uploaded document is saved as a `blob:` URL from `URL.createObjectURL`, which stops working after a page reload. Deleting an employee also leaves its `activitiesWorkers` rows behind.
 
-```
+## Stack
+
+React 18 · TypeScript · Redux Toolkit · redux-persist · Formik · Yup · Ant Design · SCSS · axios · dayjs · react-input-mask · json-server
+
+## Run locally
+
+The API URL comes from the committed `.env` (`REACT_APP_API=http://localhost:8000`). Start the mock API first, from the project root:
+
+```bash
 npm install -g json-server
+json-server api/db.json -p 8000
 ```
+
+If you choose another port, update `.env` to match. Then start the app:
+
+```bash
+npm install
+npm start     # http://localhost:3000
+```
+
+It was last updated with Node v22.12.0 and npm 10.9.0.
